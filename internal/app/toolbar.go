@@ -9,7 +9,15 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/0x-jerry/q-toolbar/internal/icons"
+	"github.com/0x-jerry/q-toolbar/internal/model"
 	"github.com/0x-jerry/q-toolbar/internal/selection"
+)
+
+const (
+	toolbarItem         = 30
+	toolbarDivider      = 1
+	toolbarWindowRadius = 10
+	toolbarHeight       = toolbarItem
 )
 
 func (a *App) toolbarSize() (int, int) {
@@ -18,15 +26,16 @@ func (a *App) toolbarSize() (int, int) {
 		n = maxToolbarPrompts
 	}
 	if n == 0 {
-		return 240, 56
+		return 200, toolbarHeight
 	}
-	return 12 + n*44 + 12, 56
+	width := n*toolbarItem + (n-1)*toolbarDivider
+	return width, toolbarHeight
 }
 
 func (a *App) showToolbar() {
 	w, h := a.toolbarSize()
 	a.placeWindow(a.toolbar, w, h, false)
-	a.toolbarIndex = 0
+	a.toolbarIndex = -1
 	a.toolbar.Invalidate()
 	a.toolbar.Show()
 	a.toolbar.Focus()
@@ -91,15 +100,20 @@ func (a *App) placeWindow(w *mygo.Window, width, height int, above bool) {
 
 func (a *App) viewToolbar(c *ui.Context) {
 	t := c.Theme()
-	c.Root().Background(t.Background)
+	c.Root().Background(ui.Transparent)
 	a.toolbarKeys(c)
 
-	ui.Row(c).Fill().Padding(6).Gap(2).AlignItems(ui.Center).Children(func() {
+	row := ui.Row(c).Fill().
+		AlignItems(ui.Center).
+		Radius(toolbarWindowRadius).
+		Background(t.Background).
+		ClipInset(0, 0, 0, 0, toolbarWindowRadius)
+	if len(a.prompts) == 0 {
+		row = row.Justify(ui.Center)
+	}
+	row.Children(func() {
 		if len(a.prompts) == 0 {
-			if ui.Button(c, a.tr("toolbar.setup")).Clicked() {
-				a.hideToolbar()
-				a.showHub("prompts")
-			}
+			a.toolbarSetup(c)
 			return
 		}
 
@@ -109,36 +123,82 @@ func (a *App) viewToolbar(c *ui.Context) {
 		}
 
 		for i, prompt := range visible {
-			btn := ui.Button(c, "").
-				Label(prompt.Name).
-				Tooltip(prompt.Name).
-				Padding(6).
-				Height(36).
-				MinWidth(36).
-				Radius(8)
-			if i == a.toolbarIndex {
-				btn = btn.Background(t.SurfacePressed)
+			if i > 0 {
+				ui.Box(c).Width(toolbarDivider).Height(12).Background(t.Border)
 			}
-			btn = btn.Children(func() {
-				if svg := icons.Get(prompt.Icon); svg != nil {
-					ui.Icon(c, svg).FontSize(17)
-				} else {
-					ui.Text(c, initial(prompt.Name)).FontSize(13).Bold()
-				}
-				if i < 9 {
-					ui.Text(c, strconv.Itoa(i+1)).
-						FontSize(9).
-						TextColor(t.TextMuted).
-						Absolute().
-						Top(3).
-						Right(5)
-				}
-			})
-			if btn.Clicked() {
-				a.openChat(prompt.ID)
-			}
+			a.toolbarItem(c, i, prompt)
 		}
 	})
+}
+
+func (a *App) toolbarSetup(c *ui.Context) {
+	t := c.Theme()
+	label := a.tr("toolbar.setup")
+	btn := ui.ButtonBase(c).
+		Label(label).
+		Padding(0, 10).
+		Height(toolbarItem)
+
+	hovered := btn.Hovered()
+	fg := t.Text
+	if hovered {
+		btn = btn.Background(toolbarTint(t))
+		fg = t.Accent
+	}
+	btn.Children(func() { ui.Text(c, label).FontSize(11).TextColor(fg) })
+
+	if btn.Clicked() {
+		a.hideToolbar()
+		a.showHub("prompts")
+	}
+}
+
+func toolbarTint(t *ui.Theme) ui.Color {
+	if t.Dark {
+		return t.Accent.Alpha(0.18)
+	}
+	return t.Accent.Alpha(0.12)
+}
+
+func (a *App) toolbarItem(c *ui.Context, i int, prompt model.Prompt) {
+	t := c.Theme()
+	item := ui.ButtonBase(c).
+		Label(prompt.Name).
+		Size(toolbarItem, toolbarItem)
+
+	press := item.Pressed()
+	hovered := item.Hovered()
+	fg := t.Text
+	switch {
+	case press:
+		item = item.Background(t.AccentPressed)
+		fg = t.AccentText
+	case i == a.toolbarIndex:
+		item = item.Background(t.Accent)
+		fg = t.AccentText
+	case hovered:
+		item = item.Background(toolbarTint(t))
+		fg = t.Accent
+	}
+
+	item.Children(func() {
+		if svg := icons.Get(prompt.Icon); svg != nil {
+			ui.Icon(c, svg).FontSize(16).TextColor(fg)
+		} else {
+			ui.Text(c, initial(prompt.Name)).FontSize(12).Bold().TextColor(fg)
+		}
+		if i < 9 && hovered {
+			ui.Text(c, strconv.Itoa(i+1)).
+				FontSize(7).
+				TextColor(fg.Alpha(0.6)).
+				Absolute().
+				Top(1).
+				Right(2)
+		}
+	})
+	if item.Clicked() {
+		a.openChat(prompt.ID)
+	}
 }
 
 func (a *App) toolbarKeys(c *ui.Context) {
@@ -159,9 +219,13 @@ func (a *App) toolbarKeys(c *ui.Context) {
 		a.toolbarIndex = (a.toolbarIndex + 1) % n
 	}
 	if c.Shortcut(0, ui.KeyLeft) || c.Shortcut(0, ui.KeyUp) {
-		a.toolbarIndex = (a.toolbarIndex - 1 + n) % n
+		if a.toolbarIndex < 0 {
+			a.toolbarIndex = n - 1
+		} else {
+			a.toolbarIndex = (a.toolbarIndex - 1 + n) % n
+		}
 	}
-	if c.Shortcut(0, ui.KeyEnter) {
+	if c.Shortcut(0, ui.KeyEnter) && a.toolbarIndex >= 0 && a.toolbarIndex < n {
 		a.openChat(a.prompts[a.toolbarIndex].ID)
 		return
 	}

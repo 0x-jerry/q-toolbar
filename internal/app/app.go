@@ -166,12 +166,13 @@ func (a *App) createWindows() {
 		Panel:         true,
 		Hidden:        true,
 		Frameless:     true,
+		Transparent:   true,
 		AlwaysOnTop:   true,
 		SkipTaskbar:   true,
 		DisableResize: true,
-		CornerRadius:  12,
-		Width:         320,
-		Height:        56,
+		DisableShadow: true,
+		Width:         240,
+		Height:        toolbarHeight,
 		Content:       ui.View(a.viewToolbar),
 	})
 	a.toolbar.OnBlur(a.hideToolbar)
