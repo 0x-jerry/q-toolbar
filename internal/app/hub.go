@@ -10,6 +10,10 @@ import (
 	"github.com/0x-jerry/q-toolbar/internal/icons"
 )
 
+// hubTitleBarHeight is the band the window controls take at the top of the
+// hub, and the least room its title bar keeps for them.
+const hubTitleBarHeight = 36
+
 func (a *App) viewHub(c *ui.Context) {
 	t := c.Theme()
 	c.Root().Background(t.Background)
@@ -46,39 +50,27 @@ func (a *App) viewHub(c *ui.Context) {
 	a.viewConfirm(c, "hub")
 }
 
+// hubTitleBar draws the title bar under the window controls the system
+// keeps: minimize, maximize and close sit in the band it leaves clear, and
+// dragging or double-clicking the bar moves or zooms the window.
 func (a *App) hubTitleBar(c *ui.Context) {
 	t := c.Theme()
+	bar := c.TitleBar()
 
-	ui.Row(c).Padding(8, 10).Gap(8).AlignItems(ui.Center).Background(t.Surface).Children(func() {
-		if a.logo != nil {
-			ui.Image(c, a.logo).Width(18).Height(18)
-		}
-		ui.Text(c, a.tr("app.name")).Bold().FontSize(12).DragWindow()
-
-		ui.Box(c).Grow(1).Height(28).DragWindow()
-
-		if iconButton(c, icons.Get("minimize"), a.tr("common.minimize")).Clicked() {
-			a.hub.Minimize()
-		}
-		if iconButton(c, icons.Get("maximize"), a.tr("common.maximize")).Clicked() {
-			a.hub.ToggleMaximize()
-		}
-
-		closeBtn := ui.Button(c, "").
-			Label(a.tr("common.close")).
-			Tooltip(a.tr("common.close")).
-			Padding(5).
-			Radius(6)
-		if closeBtn.Hovered() {
-			closeBtn = closeBtn.Background(t.Danger).TextColor(t.AccentText)
-		}
-		closeBtn = closeBtn.Children(func() {
-			ui.Icon(c, icons.Get("close")).FontSize(14)
+	ui.Row(c).
+		Height(max(bar.Height, hubTitleBarHeight)).
+		Shrink(0).
+		Padding(0, bar.Right+12, 0, bar.Left+12).
+		Gap(8).
+		AlignItems(ui.Center).
+		Background(t.Surface).
+		DragWindow().
+		Children(func() {
+			if a.logo != nil {
+				ui.Image(c, a.logo).Width(18).Height(18)
+			}
+			ui.Text(c, a.tr("app.name")).Bold().FontSize(12)
 		})
-		if closeBtn.Clicked() {
-			a.hub.Hide()
-		}
-	})
 	ui.Divider(c)
 }
 

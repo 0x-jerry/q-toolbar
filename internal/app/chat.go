@@ -52,7 +52,11 @@ func (a *App) viewChatBody(c *ui.Context, panel bool) {
 
 func (a *App) chatHeader(c *ui.Context, s *chatSession, panel bool) {
 	t := c.Theme()
-	ui.Row(c).Padding(10, 12).Gap(8).AlignItems(ui.Center).Children(func() {
+	header := ui.Row(c).Padding(10, 12).Gap(8).AlignItems(ui.Center)
+	if panel {
+		header = header.DragWindow()
+	}
+	header.Children(func() {
 		if svg := icons.Get(s.prompt.Icon); svg != nil {
 			ui.Icon(c, svg).FontSize(16).TextColor(t.Accent)
 		}

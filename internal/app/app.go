@@ -144,15 +144,16 @@ func (a *App) ready() {
 
 func (a *App) createWindows() {
 	a.hub = mygo.NewWindow(mygo.WindowOptions{
-		Title:        "Quick Toolbar",
-		Width:        900,
-		Height:       640,
-		MinWidth:     720,
-		MinHeight:    480,
-		Hidden:       true,
-		Frameless:    true,
-		CornerRadius: 12,
-		Content:      ui.View(a.viewHub),
+		Title:          "Quick Toolbar",
+		Width:          900,
+		Height:         640,
+		MinWidth:       720,
+		MinHeight:      480,
+		Hidden:         true,
+		TitleBarStyle:  mygo.TitleBarHidden,
+		TitleBarHeight: hubTitleBarHeight,
+		CornerRadius:   12,
+		Content:        ui.View(a.viewHub),
 	})
 	a.hub.OnClose(func(e *mygo.CloseEvent) {
 		if !a.quitting {
