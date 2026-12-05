@@ -1,24 +1,7 @@
 {
-  "[vue]": {
-    "editor.defaultFormatter": "oxc.oxc-vscode"
-  },
-  "[typescript]": {
-    "editor.defaultFormatter": "oxc.oxc-vscode"
-  },
-  "[javascript]": {
-    "editor.defaultFormatter": "oxc.oxc-vscode"
-  },
-  "rust-analyzer.cargo.targetDir": "./target/analyzer",
-  "editor.codeActionsOnSave": {
-    "source.fixAll.biome": "always"
-  },
-  "i18n-ally.localesPaths": [
-    "src/langs"
-  ],
-  "i18n-ally.keystyle": "nested",
-  "i18n-ally.enabledFrameworks": [
-    "i18next",
-    "vue-sfc",
-    "vue"
-  ]
+  "go.useLanguageServer": true,
+  "[go]": {
+    "editor.insertSpaces": false,
+    "editor.tabSize": 4
+  }
 }

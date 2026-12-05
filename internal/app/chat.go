@@ -1,0 +1,212 @@
+package app
+
+import (
+	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/markdown"
+
+	"github.com/0x-jerry/q-toolbar/internal/icons"
+	"github.com/0x-jerry/q-toolbar/internal/model"
+)
+
+func (a *App) viewChatWindow(c *ui.Context) {
+	a.viewChatBody(c, true)
+}
+
+func (a *App) viewChatBody(c *ui.Context, panel bool) {
+	t := c.Theme()
+	c.Root().Background(t.Background)
+
+	s := a.chat
+	if s == nil {
+		ui.Text(c, a.tr("chat.selectChat")).TextColor(t.TextMuted).Margin(ui.Auto)
+		return
+	}
+
+	a.chatKeys(c, s, panel)
+
+	ui.Column(c).Fill().Children(func() {
+		a.chatHeader(c, s, panel)
+		ui.Divider(c)
+
+		s.list.FollowEnd = true
+		s.list.FollowAnimation = &ui.Smooth
+		s.list.Key = func(i int) any { return s.messages[i].ID }
+
+		ui.List(c, &s.list, len(s.messages), func(i int) {
+			a.chatRow(c, s, i)
+		}).Grow(1).Padding(10, 12).Gap(6).Children(func() {
+			if len(s.messages) == 0 {
+				ui.Text(c, a.tr("chat.empty")).TextColor(t.TextMuted).Margin(ui.Auto)
+			}
+		})
+
+		if s.err != "" || s.missing != "" {
+			a.chatNotice(c, s)
+		}
+
+		a.composerView(c, s)
+	})
+
+	a.viewConfirm(c, "chat")
+}
+
+func (a *App) chatHeader(c *ui.Context, s *chatSession, panel bool) {
+	t := c.Theme()
+	ui.Row(c).Padding(10, 12).Gap(8).AlignItems(ui.Center).Children(func() {
+		if svg := icons.Get(s.prompt.Icon); svg != nil {
+			ui.Icon(c, svg).FontSize(16).TextColor(t.Accent)
+		}
+
+		if !panel {
+			if ui.EditableText(c, &s.chat.Title).Grow(1).Changed() {
+				a.renameChat(s)
+			}
+			if iconButton(c, icons.Get("trash-can"), a.tr("common.delete")).Clicked() {
+				a.ask("hub", a.tr("chat.deleteConfirm"), func() {
+					a.deleteChat(s.chat.ID)
+				})
+			}
+			return
+		}
+
+		ui.Text(c, s.chat.Title).Bold().SingleLine().Grow(1)
+
+		pinIcon := "pin"
+		pinLabel := a.tr("chat.pin")
+		if a.cfg.PinnedChat {
+			pinIcon = "pin-filled"
+			pinLabel = a.tr("chat.unpin")
+		}
+		if iconButton(c, icons.Get(pinIcon), pinLabel).Clicked() {
+			a.cfg.PinnedChat = !a.cfg.PinnedChat
+			a.saveConfig()
+		}
+		if iconButton(c, icons.Get("open-panel-left"), a.tr("chat.openInHub")).Clicked() {
+			a.showHub("chats")
+		}
+		if iconButton(c, icons.Get("close"), a.tr("common.close")).Clicked() {
+			a.hideChat()
+		}
+	})
+}
+
+func (a *App) chatRow(c *ui.Context, s *chatSession, index int) {
+	t := c.Theme()
+	m := s.messages[index]
+	row := ui.Column(c)
+
+	ui.Column(c).Padding(2, 4).Gap(4).Children(func() {
+		if m.Role == model.RoleUser {
+			ui.Row(c).Justify(ui.End).Children(func() {
+				ui.Text(c, m.Content).
+					Padding(8, 10).
+					Background(t.Surface).
+					Radius(10).
+					MaxWidth(320)
+			})
+			return
+		}
+
+		if m.Reasoning != "" {
+			open := ui.Local(row, "reasoning", func() bool { return false })
+			ui.Collapsible(c, a.tr("chat.reasoning"), open, func() {
+				markdown.View(c, m.Reasoning, &s.md)
+			})
+		}
+
+		last := index == len(s.messages)-1
+		switch {
+		case m.Content == "" && s.streaming && last:
+			ui.Spinner(c)
+		case m.Content == "":
+			ui.Text(c, "…").TextColor(t.TextMuted)
+		case s.streaming && last:
+			markdown.Stream(c, m.Content, &s.md)
+		default:
+			markdown.View(c, m.Content, &s.md)
+		}
+
+		if m.Content == "" && s.streaming {
+			return
+		}
+
+		ui.Row(c).Gap(2).Children(func() {
+			if iconButton(c, icons.Get("copy"), a.tr("common.copy")).Clicked() {
+				a.copy(m.Content)
+			}
+			if m.Role == model.RoleAssistant {
+				if iconButton(c, icons.Get("renew"), a.tr("chat.regenerate")).Clicked() {
+					a.regenerate(index)
+				}
+			}
+			if iconButton(c, icons.Get("trash-can"), a.tr("common.delete")).Clicked() {
+				a.ask("chat", a.tr("chat.deleteMessageConfirm"), func() {
+					a.deleteFrom(index)
+				})
+			}
+		})
+	})
+}
+
+func (a *App) chatNotice(c *ui.Context, s *chatSession) {
+	t := c.Theme()
+	ui.Row(c).Padding(8, 12).Gap(8).AlignItems(ui.Center).Background(t.Surface).Children(func() {
+		message := s.err
+		if s.missing == "provider" {
+			message = a.tr("error.providerMissing")
+		} else if s.missing == "key" {
+			message = a.tr("error.noKey")
+		}
+		ui.Text(c, message).FontSize(12).TextColor(t.Danger).Grow(1)
+		if s.missing != "" {
+			if ui.Button(c, a.tr("error.openSettings")).Clicked() {
+				a.showHub("settings")
+			}
+		}
+	})
+}
+
+func (a *App) composerView(c *ui.Context, s *chatSession) {
+	ui.Row(c).Padding(8, 10).Gap(6).AlignItems(ui.End).Children(func() {
+		ui.TextArea(c, &s.input).
+			Lines(1, 8).
+			Grow(1).
+			Placeholder(a.tr("chat.placeholder")).
+			OnTextKey(func(k ui.TextKey) bool {
+				if k.Key != ui.KeyEnter || k.Mods != 0 {
+					return false
+				}
+				text := k.Text()
+				s.input = ""
+				k.SetText("")
+				a.sendChat(s, text)
+				return true
+			}).
+			Bind(&s.composer)
+
+		if s.streaming {
+			if iconButton(c, icons.Get("stop-filled-alt"), a.tr("chat.stop")).Clicked() {
+				a.stopStream()
+			}
+			return
+		}
+		if iconButton(c, icons.Get("send"), a.tr("chat.send")).Clicked() {
+			text := s.input
+			s.input = ""
+			a.sendChat(s, text)
+		}
+	})
+}
+
+func (a *App) chatKeys(c *ui.Context, s *chatSession, panel bool) {
+	if !c.Shortcut(0, ui.KeyEscape) {
+		return
+	}
+	if s.streaming {
+		a.stopStream()
+		return
+	}
+	if panel {
+		a.hideChat()
+	}
+}

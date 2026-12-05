@@ -1,22 +1,11 @@
-# Logs
-logs
+/qt
+/qt-e2e
+/*.exe
+/build/
+/.mygo/
+/design/.edge-profile/
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
-node_modules
-dist
-dist-ssr
-*.local
-
-# Editor directories and files
+*.sock
 .idea
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+*.swp
