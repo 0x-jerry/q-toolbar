@@ -1,5 +1,15 @@
 # AGENTS.md
 
+## Data
+
+`dbPath` in `internal/app/app.go` is `data.db` inside the app's user data
+directory, which depends on how the app runs:
+
+| How it runs | User data directory |
+| --- | --- |
+| `go tool mygo dev` | `%APPDATA%\Quick Toolbar Dev` |
+| Packaged build (`build/windows-amd64/Quick Toolbar.exe`) | `%APPDATA%\Quick Toolbar` |
+
 ## Testing
 
 The user runs the app and checks the UI themselves. Do not verify changes by
