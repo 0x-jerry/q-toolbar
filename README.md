@@ -65,16 +65,28 @@ Until then, the tray's "Check for updates…" item reports that updates are not 
 
 ```
 main.go              wiring
-internal/app         windows, toolbar, chat, hub, tray, triggers
+internal/app         composition root: lifecycle, windows, config, triggers
+internal/components  app widgets, each a struct with Render(c)
+internal/placement   floating-window placement beside the cursor
+internal/library     prompt and provider cache with CRUD
+internal/toolbar     the prompt bar beside the cursor
+internal/chat        conversation session and chat views
+internal/hub         main window: chats, prompts, settings
+internal/tray        tray icon and menu
 internal/ai          OpenAI-compatible streaming client
 internal/store       SQLite schema and repositories
 internal/selection   global mouse hook and UI Automation text reading
 internal/icons       embedded Carbon icon subset
 internal/config      settings
 internal/i18n        English and Chinese messages
+internal/model       providers, prompts, chats, messages
 design/              logo sources and rendered previews
 tools/               icon generators
 ```
+
+UI components follow one pattern: a struct of properties and a
+`Render(c *ui.Context) ui.Element` method. They hold no app state; the
+feature controller owns it. See `internal/components/doc.go`.
 
 ## Assets
 
