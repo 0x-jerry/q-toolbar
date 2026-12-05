@@ -1,10 +1,10 @@
 package main
 
 import (
-	_ "embed"
-	"log"
+  _ "embed"
+  "log"
 
-	"github.com/0x-jerry/q-toolbar/internal/app"
+  "github.com/0x-jerry/q-toolbar/internal/app"
 )
 
 //go:embed resources/icon.png
@@ -14,11 +14,11 @@ var icon []byte
 var trayIcon []byte
 
 func main() {
-	a, err := app.New(icon, trayIcon)
-	if err != nil {
-		log.Fatal(err)
-	}
-	if err := a.Run(); err != nil {
-		log.Fatal(err)
-	}
+  a, err := app.New(icon, trayIcon)
+  if err != nil {
+    log.Fatal(err)
+  }
+  if err := a.Run(); err != nil {
+    log.Fatal(err)
+  }
 }
