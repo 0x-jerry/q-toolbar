@@ -186,6 +186,9 @@ func (a *App) createWindows() {
 		Content:     ui.View(a.viewChatWindow),
 	})
 	a.chatWin.OnClose(func(e *mygo.CloseEvent) {
+		if a.quitting {
+			return
+		}
 		e.PreventDefault()
 		a.hideChat()
 	})
