@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"io/fs"
 	"path/filepath"
 	"testing"
 
@@ -16,6 +17,57 @@ func openTest(t *testing.T) *Store {
 	}
 	t.Cleanup(func() { s.Close() })
 	return s
+}
+
+func TestMigrationsApplyOnce(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "data.db")
+	names, err := fs.Glob(migrationsFS, "migrations/*.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	applied := func(s *Store) int64 {
+		rows, err := s.db.Query(ctx, `SELECT COUNT(*) FROM schema_migrations`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return integer(rows.Values[0][0])
+	}
+	reopen := func() *Store {
+		s, err := Open(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+
+	s := reopen()
+	if got := applied(s); got != int64(len(names)) {
+		t.Fatalf("expected %d applied migrations, got %d", len(names), got)
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	s = reopen()
+	if got := applied(s); got != int64(len(names)) {
+		t.Fatalf("reopen reapplied migrations: got %d", got)
+	}
+
+	// A database created before migrations existed has the tables but no
+	// schema_migrations rows; replaying 0001 must still succeed.
+	if _, err := s.db.Execute(ctx, `DELETE FROM schema_migrations`); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	s = reopen()
+	defer s.Close()
+	if got := applied(s); got != int64(len(names)) {
+		t.Fatalf("expected %d migrations after replay, got %d", len(names), got)
+	}
 }
 
 func TestProviderRoundTrip(t *testing.T) {
