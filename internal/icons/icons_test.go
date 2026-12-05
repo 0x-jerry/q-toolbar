@@ -14,6 +14,21 @@ func TestEveryIconParses(t *testing.T) {
 	}
 }
 
+func TestLineIconsParse(t *testing.T) {
+	lineOnce.Do(loadLine)
+	if len(lineSVGs) != len(lineBodies) {
+		t.Fatalf("parsed %d of %d line icons", len(lineSVGs), len(lineBodies))
+	}
+	for name := range lineBodies {
+		if Line(name) == nil {
+			t.Fatalf("line icon %q did not parse", name)
+		}
+	}
+	if Line("chat") != nil {
+		t.Fatalf("the line set has a filled icon")
+	}
+}
+
 func TestDefaultAndAliases(t *testing.T) {
 	if !Has(Default()) {
 		t.Fatalf("default icon %q is missing", Default())

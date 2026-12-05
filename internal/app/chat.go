@@ -52,7 +52,7 @@ func (a *App) viewChatBody(c *ui.Context, panel bool) {
 
 func (a *App) chatHeader(c *ui.Context, s *chatSession, panel bool) {
 	t := c.Theme()
-	header := ui.Row(c).Padding(10, 12).Gap(8).AlignItems(ui.Center)
+	header := ui.Row(c).PaddingLeft(12).Gap(2).AlignItems(ui.Center)
 	if panel {
 		header = header.DragWindow()
 	}
@@ -81,17 +81,53 @@ func (a *App) chatHeader(c *ui.Context, s *chatSession, panel bool) {
 			pinIcon = "pin-filled"
 			pinLabel = a.tr("chat.unpin")
 		}
-		if iconButton(c, icons.Get(pinIcon), pinLabel).Clicked() {
+		if captionButton(c, icons.Line(pinIcon), pinLabel, false).Clicked() {
 			a.cfg.PinnedChat = !a.cfg.PinnedChat
 			a.saveConfig()
 		}
-		if iconButton(c, icons.Get("open-panel-left"), a.tr("chat.openInHub")).Clicked() {
+		if captionButton(c, icons.Line("open-panel-left"), a.tr("chat.openInHub"), false).Clicked() {
 			a.showHub("chats")
 		}
-		if iconButton(c, icons.Get("close"), a.tr("common.close")).Clicked() {
+		if captionButton(c, icons.Line("close"), a.tr("common.close"), true).Clicked() {
 			a.hideChat()
 		}
 	})
+}
+
+// captionButtonWidth and captionButtonHeight size the controls of the chat
+// window's header as the system sizes the caption buttons of a window.
+const (
+	captionButtonWidth  = 46
+	captionButtonHeight = 36
+)
+
+// captionButton draws a control of the chat window's header in the manner of
+// Windows 11's caption buttons: a flat, wide target holding a thin glyph, which
+// fills on hover, and turns red for the close button.
+func captionButton(c *ui.Context, svg *ui.SVG, label string, closes bool) ui.Element {
+	t := c.Theme()
+	btn := ui.ButtonBase(c).
+		Label(label).
+		Tooltip(label).
+		Size(captionButtonWidth, captionButtonHeight)
+
+	fg := t.Text
+	switch {
+	case closes && (btn.Hovered() || btn.Pressed()):
+		btn = btn.Background(t.Danger)
+		fg = t.AccentText
+	case btn.Pressed():
+		btn = btn.Background(t.SurfacePressed)
+	case btn.Hovered():
+		btn = btn.Background(t.SurfaceHover)
+	}
+
+	btn.Children(func() {
+		if svg != nil {
+			ui.Icon(c, svg).FontSize(16).TextColor(fg)
+		}
+	})
+	return btn
 }
 
 func (a *App) chatRow(c *ui.Context, s *chatSession, index int) {
