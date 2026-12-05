@@ -124,19 +124,34 @@ func worker() {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 
+	if err := windows.CoInitializeEx(0, coinitApartment); err != nil {
+		log.Printf("selection: CoInitializeEx: %v", err)
+	}
+	initAutomation()
+
 	for range hookJobs {
+		log.Printf("selection: gesture triggered")
 		if ownWindowFocused() {
+			log.Printf("selection: skipped, own window focused")
 			continue
 		}
 		text, err := readSelection()
+		if err == errNoTextPattern {
+			// A lazily enabled provider builds its tree asynchronously; the
+			// click that woke it up usually finds nothing yet.
+			time.Sleep(150 * time.Millisecond)
+			text, err = readSelection()
+		}
 		if err != nil {
 			log.Printf("selection: %v", err)
 			continue
 		}
 		text = strings.TrimSpace(text)
 		if text == "" || hookOnText == nil {
+			log.Printf("selection: skipped, empty text")
 			continue
 		}
+		log.Printf("selection: emitting %q", text)
 		hookOnText(text)
 	}
 }
