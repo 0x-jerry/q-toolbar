@@ -126,6 +126,7 @@ func worker() {
 
 	if err := windows.CoInitializeEx(0, coinitApartment); err != nil {
 		log.Printf("selection: CoInitializeEx: %v", err)
+		return
 	}
 	initAutomation()
 
@@ -151,7 +152,7 @@ func worker() {
 			log.Printf("selection: skipped, empty text")
 			continue
 		}
-		log.Printf("selection: emitting %q", text)
+		logVerbosef("selection: emitting %q", text)
 		hookOnText(text)
 	}
 }

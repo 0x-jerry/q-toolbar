@@ -118,7 +118,11 @@ func initAutomation() bool {
 	automation = p
 
 	hr = comCall(automation, 39, 0, uintptr(unsafe.Pointer(&focusHandler)))
-	logVerbosef("AddFocusChangedEventHandler hr=%#x", uint32(hr))
+	if failed(hr) {
+		// Without the handler lazily enabled providers stay dark; already
+		// enabled apps still work, so this is not fatal.
+		log.Printf("selection: AddFocusChangedEventHandler hr=%#x", uint32(hr))
+	}
 	return true
 }
 
@@ -181,11 +185,19 @@ func readSelection() (string, error) {
 
 	var element unsafe.Pointer
 	hr := comCall(automation, 8, uintptr(unsafe.Pointer(&element)))
-	logVerbosef("GetFocusedElement hr=%#x ok=%v %s", uint32(hr), element != nil, elementInfo(element))
+	if verboseLog {
+		logVerbosef("GetFocusedElement hr=%#x ok=%v %s", uint32(hr), element != nil, elementInfo(element))
+	}
 	if failed(hr) || element == nil {
 		return "", errors.New("no focused element")
 	}
 	defer comCall(element, 2)
+
+	var elementPid int32
+	if hr := comCall(element, 20, uintptr(unsafe.Pointer(&elementPid))); !failed(hr) && uint32(elementPid) == windows.GetCurrentProcessId() {
+		// Focus can move to our own window between the gesture and this read.
+		return "", errors.New("focused element belongs to this process")
+	}
 
 	var pattern unsafe.Pointer
 	hr = comCall(element, 16, uiaTextPatternID, uintptr(unsafe.Pointer(&pattern)))
@@ -232,6 +244,7 @@ func readSelection() (string, error) {
 		comCall(textRange, 2)
 	}
 
-	log.Printf("selection: text len=%d %q", text.Len(), preview(text.String()))
+	log.Printf("selection: text len=%d", text.Len())
+	logVerbosef("selection: preview=%q", preview(text.String()))
 	return text.String(), nil
 }
