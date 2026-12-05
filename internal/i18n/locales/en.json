@@ -21,6 +21,7 @@
     "none": "None",
     "refresh": "Refresh",
     "copy": "Copy",
+    "copied": "Copied",
     "retry": "Retry",
     "error": "Error",
     "loading": "Loading…",
@@ -46,6 +47,7 @@
     "openInWindow": "Open in its own window",
     "reasoning": "Reasoning",
     "regenerate": "Regenerate",
+    "editMessage": "Edit message",
     "empty": "No messages yet",
     "selectChat": "Select a chat to read it",
     "noChats": "No chats yet",
@@ -54,7 +56,6 @@
     "yesterday": "Yesterday",
     "earlier": "Earlier",
     "deleteConfirm": "Delete this chat and its messages?",
-    "deleteMessageConfirm": "Delete this message and the ones after it?",
     "newChat": "New chat",
     "rename": "Rename"
   },

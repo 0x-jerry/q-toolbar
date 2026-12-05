@@ -56,6 +56,7 @@ type App struct {
   providerDraft providerDraft
   promptDraft   promptDraft
   confirm       confirmState
+  edit          messageEdit
 
   shortcutErr string
 

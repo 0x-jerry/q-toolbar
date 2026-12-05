@@ -1,6 +1,8 @@
 package app
 
 import (
+  "time"
+
   "github.com/egoist/mygo/ui"
   "github.com/egoist/mygo/ui/markdown"
 
@@ -30,7 +32,14 @@ func (a *App) viewChatBody(c *ui.Context, panel bool) {
 
     s.list.FollowEnd = true
     s.list.FollowAnimation = &ui.Smooth
-    s.list.Key = func(i int) any { return s.messages[i].ID }
+    s.list.Key = func(i int) any {
+      // An edit drops the rows after the message it edits as the frame
+      // builds them.
+      if i >= len(s.messages) {
+        return i
+      }
+      return s.messages[i].ID
+    }
 
     ui.List(c, &s.list, len(s.messages), func(i int) {
       a.chatRow(c, s, i)
@@ -48,6 +57,7 @@ func (a *App) viewChatBody(c *ui.Context, panel bool) {
   })
 
   a.viewConfirm(c, "chat")
+  a.viewMessageEdit(c, s)
 }
 
 func (a *App) chatHeader(c *ui.Context, s *chatSession, panel bool) {
@@ -133,11 +143,14 @@ func captionButton(c *ui.Context, svg *ui.SVG, label string, closes bool) ui.Ele
 }
 
 func (a *App) chatRow(c *ui.Context, s *chatSession, index int) {
+  if index >= len(s.messages) {
+    return
+  }
   t := c.Theme()
   m := s.messages[index]
-  row := ui.Column(c)
+  row := ui.Column(c).Padding(2, 4).Gap(4)
 
-  ui.Column(c).Padding(2, 4).Gap(4).Children(func() {
+  row.Children(func() {
     if m.Role == model.RoleUser {
       ui.Row(c).Justify(ui.End).Children(func() {
         ui.Text(c, m.Content).
@@ -145,6 +158,14 @@ func (a *App) chatRow(c *ui.Context, s *chatSession, index int) {
           Background(t.Surface).
           Radius(10).
           MaxWidth(320)
+      })
+      ui.Row(c).Justify(ui.End).Gap(2).Children(func() {
+        a.copyButton(c, s, m)
+        editBtn := iconButton(c, icons.Get("edit"), a.tr("chat.editMessage"))
+        editBtn.Disabled(s.streaming)
+        if editBtn.Clicked() {
+          a.editMessage(index)
+        }
       })
       return
     }
@@ -173,21 +194,51 @@ func (a *App) chatRow(c *ui.Context, s *chatSession, index int) {
     }
 
     ui.Row(c).Gap(2).Children(func() {
-      if iconButton(c, icons.Get("copy"), a.tr("common.copy")).Clicked() {
-        a.copy(m.Content)
+      a.copyButton(c, s, m)
+
+      if m.Role != model.RoleAssistant || !last {
+        return
       }
-      if m.Role == model.RoleAssistant {
-        if iconButton(c, icons.Get("renew"), a.tr("chat.regenerate")).Clicked() {
-          a.regenerate(index)
-        }
-      }
-      if iconButton(c, icons.Get("trash-can"), a.tr("common.delete")).Clicked() {
-        a.ask("chat", a.tr("chat.deleteMessageConfirm"), func() {
-          a.deleteFrom(index)
-        })
+      if iconButton(c, icons.Get("renew"), a.tr("chat.regenerate")).Clicked() {
+        a.regenerate(index)
       }
     })
   })
+}
+
+// copyButton copies a message, and shows on the button that it did for a
+// while.
+func (a *App) copyButton(c *ui.Context, s *chatSession, m model.Message) {
+  icon, label := icons.Get("copy"), a.tr("common.copy")
+  var tint []ui.Color
+  if s.showsCopied(c, m.ID) {
+    icon, label = icons.Get("checkmark"), a.tr("common.copied")
+    tint = []ui.Color{c.Theme().Success}
+  }
+  if iconButton(c, icon, label, tint...).Clicked() {
+    a.copy(m.Content)
+    s.markCopied(c, m.ID)
+  }
+}
+
+// copiedFor is how long a message's copy button shows that it copied.
+const copiedFor = 2 * time.Second
+
+// markCopied shows on the message's copy button that it copied, and asks for
+// the frame that puts the icon back once copiedFor has gone.
+func (s *chatSession) markCopied(c *ui.Context, id int64) {
+  if s.copied == nil {
+    s.copied = map[int64]time.Time{}
+  }
+  s.copied[id] = c.Now()
+  c.After(copiedFor)
+}
+
+// showsCopied reports whether the copy button of message id still shows that
+// it copied.
+func (s *chatSession) showsCopied(c *ui.Context, id int64) bool {
+  at, ok := s.copied[id]
+  return ok && c.Now().Sub(at) < copiedFor
 }
 
 func (a *App) chatNotice(c *ui.Context, s *chatSession) {

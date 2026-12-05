@@ -4,11 +4,34 @@ import (
   "github.com/egoist/mygo/ui"
 )
 
-func iconButton(c *ui.Context, svg *ui.SVG, label string) ui.Element {
-  btn := ui.Button(c, "").Label(label).Tooltip(label).Padding(5).Radius(6)
+// iconButton draws a small ghost button around an icon: no face at rest, and
+// a tinted, outlined one while the pointer is over it or it is pressed. The
+// border keeps its width at rest, transparent, so that nothing moves as the
+// face shows. tint, when given, colors the icon instead of the theme's.
+func iconButton(c *ui.Context, svg *ui.SVG, label string, tint ...ui.Color) ui.Element {
+  t := c.Theme()
+  btn := ui.ButtonBase(c).
+    Label(label).
+    Tooltip(label).
+    Padding(4).
+    Radius(6).
+    BorderWidth(1).
+    BorderColor(ui.Transparent)
+
+  fg := t.TextMuted
+  if len(tint) > 0 {
+    fg = tint[0]
+  }
+  if btn.Hovered() || btn.Pressed() {
+    btn = btn.Background(t.SurfaceHover).BorderColor(t.Border)
+    if len(tint) == 0 {
+      fg = t.Text
+    }
+  }
+
   if svg != nil {
     btn = btn.Children(func() {
-      ui.Icon(c, svg).FontSize(14)
+      ui.Icon(c, svg).FontSize(14).TextColor(fg)
     })
   }
   return btn

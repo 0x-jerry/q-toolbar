@@ -21,6 +21,7 @@
     "none": "无",
     "refresh": "刷新",
     "copy": "复制",
+    "copied": "已复制",
     "retry": "重试",
     "error": "错误",
     "loading": "加载中…",
@@ -46,6 +47,7 @@
     "openInWindow": "在独立窗口中打开",
     "reasoning": "推理过程",
     "regenerate": "重新生成",
+    "editMessage": "编辑消息",
     "empty": "还没有消息",
     "selectChat": "选择一个会话查看内容",
     "noChats": "还没有会话",
@@ -54,7 +56,6 @@
     "yesterday": "昨天",
     "earlier": "更早",
     "deleteConfirm": "删除这个会话及其消息？",
-    "deleteMessageConfirm": "删除这条消息及其之后的消息？",
     "newChat": "新会话",
     "rename": "重命名"
   },

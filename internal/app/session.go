@@ -29,6 +29,8 @@ type chatSession struct {
   cancel    context.CancelFunc
   err       string
   missing   string
+  // copied is when each message's copy button last copied, by message ID.
+  copied map[int64]time.Time
 }
 
 func (a *App) openChat(promptID int64) {
@@ -274,24 +276,6 @@ func (a *App) regenerate(index int) {
   }
   s.messages = s.messages[:index]
   a.startStream(s)
-  a.refreshChatWindows()
-}
-
-func (a *App) deleteFrom(index int) {
-  s := a.chat
-  if s == nil || index < 0 || index >= len(s.messages) {
-    return
-  }
-
-  var base int64
-  if index > 0 {
-    base = s.messages[index-1].ID
-  }
-  if err := a.store.DeleteMessagesAfter(context.Background(), s.chat.ID, base); err != nil {
-    s.err = err.Error()
-    return
-  }
-  s.messages = s.messages[:index]
   a.refreshChatWindows()
 }
 
