@@ -121,3 +121,13 @@ func TestInsideToolbarBounds(t *testing.T) {
 		}
 	}
 }
+
+func TestInsetLeavesTheToolbarRow(t *testing.T) {
+	r := mygo.Rectangle{X: 100, Y: 200, Width: 232, Height: 62}
+
+	got := inset(r, 16)
+	want := mygo.Rectangle{X: 116, Y: 216, Width: 200, Height: 30}
+	if got != want {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}

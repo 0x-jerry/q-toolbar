@@ -1,7 +1,6 @@
 package app
 
 import (
-	"strconv"
 	"strings"
 	"time"
 
@@ -20,6 +19,16 @@ const (
 	toolbarHeight       = toolbarItem
 )
 
+// The toolbar casts its own shadow: Windows gives a native one only to a
+// window with a caption, which the 30 DIP row is too short for.
+const (
+	toolbarShadowBlur = 12
+	toolbarShadowY    = 4
+	// toolbarPad is the room the shadow takes around the row: the window is
+	// larger than the row by it on each side.
+	toolbarPad = toolbarShadowBlur + toolbarShadowY
+)
+
 func (a *App) toolbarSize() (int, int) {
 	n := len(a.prompts)
 	if n > maxToolbarPrompts {
@@ -34,7 +43,10 @@ func (a *App) toolbarSize() (int, int) {
 
 func (a *App) showToolbar() {
 	w, h := a.toolbarSize()
-	a.placeWindow(a.toolbar, w, h, false)
+	a.placeWindow(a.toolbar, w, h, false, toolbarPad)
+	// The halo around the row casts the shadow and takes no clicks: they go
+	// to what is behind it.
+	a.toolbar.SetInputRegion([]mygo.Rectangle{{X: toolbarPad, Y: toolbarPad, Width: w, Height: h}})
 	a.toolbarIndex = -1
 	a.toolbar.Invalidate()
 	a.toolbar.Show()
@@ -56,7 +68,7 @@ func (a *App) onToolbarRelease(ev selection.MouseRelease) {
 		return
 	}
 	p := mygo.Screen.CursorScreenPoint()
-	if inside(a.toolbar.Bounds(), p.X, p.Y) {
+	if inside(inset(a.toolbar.Bounds(), toolbarPad), p.X, p.Y) {
 		return
 	}
 	a.hideToolbar()
@@ -64,6 +76,10 @@ func (a *App) onToolbarRelease(ev selection.MouseRelease) {
 
 func inside(r mygo.Rectangle, x, y int) bool {
 	return x >= r.X && x < r.X+r.Width && y >= r.Y && y < r.Y+r.Height
+}
+
+func inset(r mygo.Rectangle, pad int) mygo.Rectangle {
+	return mygo.Rectangle{X: r.X + pad, Y: r.Y + pad, Width: r.Width - 2*pad, Height: r.Height - 2*pad}
 }
 
 func (a *App) toggleToolbar() {
@@ -75,8 +91,10 @@ func (a *App) toggleToolbar() {
 	a.showToolbar()
 }
 
-func (a *App) placeWindow(w *mygo.Window, width, height int, above bool) {
-	w.SetContentSize(width, height)
+// placeWindow puts w beside the cursor, width and height being the size of
+// what it shows: pad is the room it keeps around them for a shadow.
+func (a *App) placeWindow(w *mygo.Window, width, height int, above bool, pad int) {
+	w.SetContentSize(width+2*pad, height+2*pad)
 
 	cursor := mygo.Screen.CursorScreenPoint()
 	area := mygo.Screen.DisplayNearestPoint(cursor).WorkArea
@@ -95,39 +113,45 @@ func (a *App) placeWindow(w *mygo.Window, width, height int, above bool) {
 	if y < area.Y {
 		y = area.Y + 8
 	}
-	w.SetPosition(x, y)
+	w.SetPosition(x-pad, y-pad)
 }
 
 func (a *App) viewToolbar(c *ui.Context) {
 	t := c.Theme()
-	c.Root().Background(ui.Transparent)
+	c.Root().Background(ui.Transparent).Padding(toolbarPad)
 	a.toolbarKeys(c)
 
-	row := ui.Row(c).Fill().
-		AlignItems(ui.Center).
+	card := ui.Row(c).Fill().
 		Radius(toolbarWindowRadius).
+		Border(1, t.Border).
 		Background(t.Background).
-		ClipInset(0, 0, 0, 0, toolbarWindowRadius)
-	if len(a.prompts) == 0 {
-		row = row.Justify(ui.Center)
-	}
-	row.Children(func() {
+		Shadow(0, toolbarShadowY, toolbarShadowBlur, 0, toolbarShadowColor(t))
+	card.Children(func() {
+		// The clip cuts the shadow away, so it goes inside the card.
+		row := ui.Row(c).Fill().
+			AlignItems(ui.Center).
+			ClipInset(0, 0, 0, 0, toolbarWindowRadius-1)
 		if len(a.prompts) == 0 {
-			a.toolbarSetup(c)
-			return
+			row = row.Justify(ui.Center)
 		}
-
-		visible := a.prompts
-		if len(visible) > maxToolbarPrompts {
-			visible = visible[:maxToolbarPrompts]
-		}
-
-		for i, prompt := range visible {
-			if i > 0 {
-				ui.Box(c).Width(toolbarDivider).Height(12).Background(t.Border)
+		row.Children(func() {
+			if len(a.prompts) == 0 {
+				a.toolbarSetup(c)
+				return
 			}
-			a.toolbarItem(c, i, prompt)
-		}
+
+			visible := a.prompts
+			if len(visible) > maxToolbarPrompts {
+				visible = visible[:maxToolbarPrompts]
+			}
+
+			for i, prompt := range visible {
+				if i > 0 {
+					ui.Box(c).Width(toolbarDivider).Height(12).Background(t.Border)
+				}
+				a.toolbarItem(c, i, prompt)
+			}
+		})
 	})
 }
 
@@ -151,6 +175,13 @@ func (a *App) toolbarSetup(c *ui.Context) {
 		a.hideToolbar()
 		a.showHub("prompts")
 	}
+}
+
+func toolbarShadowColor(t *ui.Theme) ui.Color {
+	if t.Dark {
+		return ui.RGBA(0, 0, 0, 0.45)
+	}
+	return ui.RGBA(0, 0, 0, 0.18)
 }
 
 func toolbarTint(t *ui.Theme) ui.Color {
@@ -186,14 +217,6 @@ func (a *App) toolbarItem(c *ui.Context, i int, prompt model.Prompt) {
 			ui.Icon(c, svg).FontSize(16).TextColor(fg)
 		} else {
 			ui.Text(c, initial(prompt.Name)).FontSize(12).Bold().TextColor(fg)
-		}
-		if i < 9 && hovered {
-			ui.Text(c, strconv.Itoa(i+1)).
-				FontSize(7).
-				TextColor(fg.Alpha(0.6)).
-				Absolute().
-				Top(1).
-				Right(2)
 		}
 	})
 	if item.Clicked() {

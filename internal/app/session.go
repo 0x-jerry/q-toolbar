@@ -71,7 +71,7 @@ func (a *App) openChat(promptID int64) {
 }
 
 func (a *App) showChat() {
-	a.placeWindow(a.chatWin, 440, 640, false)
+	a.placeWindow(a.chatWin, 440, 640, false, 0)
 	a.chatWin.Invalidate()
 	a.chatWin.Show()
 	a.chatWin.Focus()
