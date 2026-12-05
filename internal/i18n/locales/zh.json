@@ -43,6 +43,7 @@
     "pin": "保持打开",
     "unpin": "取消保持打开",
     "openInHub": "在主窗口中打开",
+    "openInWindow": "在独立窗口中打开",
     "reasoning": "推理过程",
     "regenerate": "重新生成",
     "empty": "还没有消息",

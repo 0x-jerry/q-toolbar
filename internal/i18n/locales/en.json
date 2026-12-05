@@ -43,6 +43,7 @@
     "pin": "Keep open",
     "unpin": "Stop keeping open",
     "openInHub": "Open in window",
+    "openInWindow": "Open in its own window",
     "reasoning": "Reasoning",
     "regenerate": "Regenerate",
     "empty": "No messages yet",

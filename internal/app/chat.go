@@ -52,9 +52,13 @@ func (a *App) viewChatBody(c *ui.Context, panel bool) {
 
 func (a *App) chatHeader(c *ui.Context, s *chatSession, panel bool) {
 	t := c.Theme()
-	header := ui.Row(c).PaddingLeft(12).Gap(2).AlignItems(ui.Center)
+	header := ui.Row(c).Gap(2).AlignItems(ui.Center)
 	if panel {
-		header = header.DragWindow()
+		// The caption buttons fill the header, so the window's own band sets
+		// its padding.
+		header = header.PaddingLeft(12).DragWindow()
+	} else {
+		header = header.Padding(6, 12)
 	}
 	header.Children(func() {
 		if svg := icons.Get(s.prompt.Icon); svg != nil {
@@ -65,10 +69,8 @@ func (a *App) chatHeader(c *ui.Context, s *chatSession, panel bool) {
 			if ui.EditableText(c, &s.chat.Title).Grow(1).Changed() {
 				a.renameChat(s)
 			}
-			if iconButton(c, icons.Get("trash-can"), a.tr("common.delete")).Clicked() {
-				a.ask("hub", a.tr("chat.deleteConfirm"), func() {
-					a.deleteChat(s.chat.ID)
-				})
+			if iconButton(c, icons.Get("launch"), a.tr("chat.openInWindow")).Clicked() {
+				a.showChat()
 			}
 			return
 		}
