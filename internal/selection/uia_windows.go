@@ -34,6 +34,16 @@ var (
 	focusHandler = struct{ vtable *[4]uintptr }{&focusHandlerVtable}
 )
 
+// verboseLog traces every COM step of the read. Flip it to true while
+// debugging; the selection result is logged either way.
+var verboseLog = false
+
+func logVerbosef(format string, args ...any) {
+	if verboseLog {
+		log.Printf("selection: "+format, args...)
+	}
+}
+
 const (
 	clsctxInprocServer = 1
 	coinitApartment    = 2
@@ -101,14 +111,14 @@ func initAutomation() bool {
 		uintptr(unsafe.Pointer(&clsidCUIAutomation)), 0, clsctxInprocServer,
 		uintptr(unsafe.Pointer(&iidIUIAutomation)), uintptr(unsafe.Pointer(&p)),
 	)
-	log.Printf("selection: CoCreateInstance IUIAutomation hr=%#x ok=%v", uint32(hr), p != nil)
+	logVerbosef("CoCreateInstance IUIAutomation hr=%#x ok=%v", uint32(hr), p != nil)
 	if failed(hr) || p == nil {
 		return false
 	}
 	automation = p
 
 	hr = comCall(automation, 39, 0, uintptr(unsafe.Pointer(&focusHandler)))
-	log.Printf("selection: AddFocusChangedEventHandler hr=%#x", uint32(hr))
+	logVerbosef("AddFocusChangedEventHandler hr=%#x", uint32(hr))
 	return true
 }
 
@@ -163,7 +173,7 @@ func readSelection() (string, error) {
 	hwnd := windows.GetForegroundWindow()
 	var pid uint32
 	windows.GetWindowThreadProcessId(hwnd, &pid)
-	log.Printf("selection: foreground hwnd=%#x pid=%d", hwnd, pid)
+	logVerbosef("foreground hwnd=%#x pid=%d", hwnd, pid)
 
 	if !initAutomation() {
 		return "", errors.New("UI Automation unavailable")
@@ -171,7 +181,7 @@ func readSelection() (string, error) {
 
 	var element unsafe.Pointer
 	hr := comCall(automation, 8, uintptr(unsafe.Pointer(&element)))
-	log.Printf("selection: GetFocusedElement hr=%#x ok=%v %s", uint32(hr), element != nil, elementInfo(element))
+	logVerbosef("GetFocusedElement hr=%#x ok=%v %s", uint32(hr), element != nil, elementInfo(element))
 	if failed(hr) || element == nil {
 		return "", errors.New("no focused element")
 	}
@@ -179,7 +189,7 @@ func readSelection() (string, error) {
 
 	var pattern unsafe.Pointer
 	hr = comCall(element, 16, uiaTextPatternID, uintptr(unsafe.Pointer(&pattern)))
-	log.Printf("selection: GetCurrentPattern(%d) hr=%#x ok=%v", uiaTextPatternID, uint32(hr), pattern != nil)
+	logVerbosef("GetCurrentPattern(%d) hr=%#x ok=%v", uiaTextPatternID, uint32(hr), pattern != nil)
 	if failed(hr) || pattern == nil {
 		return "", errNoTextPattern
 	}
@@ -187,7 +197,7 @@ func readSelection() (string, error) {
 
 	var ranges unsafe.Pointer
 	hr = comCall(pattern, 5, uintptr(unsafe.Pointer(&ranges)))
-	log.Printf("selection: TextPattern.GetSelection hr=%#x ok=%v", uint32(hr), ranges != nil)
+	logVerbosef("TextPattern.GetSelection hr=%#x ok=%v", uint32(hr), ranges != nil)
 	if failed(hr) || ranges == nil {
 		return "", errors.New("text pattern has no selection")
 	}
@@ -195,7 +205,7 @@ func readSelection() (string, error) {
 
 	var count int32
 	hr = comCall(ranges, 3, uintptr(unsafe.Pointer(&count)))
-	log.Printf("selection: TextRangeArray.Length hr=%#x count=%d", uint32(hr), count)
+	logVerbosef("TextRangeArray.Length hr=%#x count=%d", uint32(hr), count)
 	if failed(hr) {
 		return "", errors.New("selection length failed")
 	}
@@ -205,7 +215,7 @@ func readSelection() (string, error) {
 		var textRange unsafe.Pointer
 		hr = comCall(ranges, 4, uintptr(i), uintptr(unsafe.Pointer(&textRange)))
 		if failed(hr) || textRange == nil {
-			log.Printf("selection: GetElement(%d) hr=%#x skipped", i, uint32(hr))
+			logVerbosef("GetElement(%d) hr=%#x skipped", i, uint32(hr))
 			continue
 		}
 
@@ -213,11 +223,11 @@ func readSelection() (string, error) {
 		hr = comCall(textRange, 12, ^uintptr(0), uintptr(unsafe.Pointer(&bstr)))
 		if !failed(hr) && bstr != nil {
 			s := windows.UTF16PtrToString((*uint16)(bstr))
-			log.Printf("selection: GetText(%d) hr=%#x len=%d", i, uint32(hr), len(s))
+			logVerbosef("GetText(%d) hr=%#x len=%d", i, uint32(hr), len(s))
 			text.WriteString(s)
 			procSysFreeString.Call(uintptr(bstr))
 		} else {
-			log.Printf("selection: GetText(%d) hr=%#x empty", i, uint32(hr))
+			logVerbosef("GetText(%d) hr=%#x empty", i, uint32(hr))
 		}
 		comCall(textRange, 2)
 	}
