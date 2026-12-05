@@ -3,11 +3,13 @@ package app
 import (
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/0x-jerry/q-toolbar/internal/icons"
+	"github.com/0x-jerry/q-toolbar/internal/selection"
 )
 
 func (a *App) toolbarSize() (int, int) {
@@ -28,12 +30,31 @@ func (a *App) showToolbar() {
 	a.toolbar.Invalidate()
 	a.toolbar.Show()
 	a.toolbar.Focus()
+	a.toolbarShownAt = time.Now()
 }
 
 func (a *App) hideToolbar() {
 	if a.toolbar != nil {
 		a.toolbar.Hide()
 	}
+}
+
+// onToolbarRelease hides the toolbar when a click lands anywhere else, so a
+// panel that never takes focus still goes away on the next click. The release
+// that summoned the toolbar is never a dismissal.
+func (a *App) onToolbarRelease(ev selection.MouseRelease) {
+	if a.toolbar == nil || !a.toolbar.IsVisible() || !ev.At.After(a.toolbarShownAt) {
+		return
+	}
+	p := mygo.Screen.CursorScreenPoint()
+	if inside(a.toolbar.Bounds(), p.X, p.Y) {
+		return
+	}
+	a.hideToolbar()
+}
+
+func inside(r mygo.Rectangle, x, y int) bool {
+	return x >= r.X && x < r.X+r.Width && y >= r.Y && y < r.Y+r.Height
 }
 
 func (a *App) toggleToolbar() {

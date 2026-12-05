@@ -43,12 +43,14 @@ type windowMessage struct {
 }
 
 var (
-	hookOnce   sync.Once
-	hookJobs   chan struct{}
-	hookOnText func(string)
-	hookState  ClickState
-	hookMu     sync.Mutex
-	hookCb     uintptr
+	hookOnce      sync.Once
+	hookJobs      chan struct{}
+	hookOnText    func(string)
+	hookState     ClickState
+	hookMu        sync.Mutex
+	hookCb        uintptr
+	hookOnRelease func(MouseRelease)
+	releaseJobs   chan MouseRelease
 )
 
 // Start installs a low-level mouse hook and reports selected text.
@@ -61,6 +63,29 @@ func Start(onSelect func(string)) {
 		go worker()
 		go loop()
 	})
+}
+
+// OnRelease reports every left-button release, wherever it happens, so a
+// window shown at the cursor can tell a click on it from a click away.
+func OnRelease(fn func(MouseRelease)) {
+	hookMu.Lock()
+	defer hookMu.Unlock()
+	hookOnRelease = fn
+	if releaseJobs == nil {
+		releaseJobs = make(chan MouseRelease, 8)
+		go releaseWorker(releaseJobs)
+	}
+}
+
+func releaseWorker(jobs <-chan MouseRelease) {
+	for ev := range jobs {
+		hookMu.Lock()
+		fn := hookOnRelease
+		hookMu.Unlock()
+		if fn != nil {
+			fn(ev)
+		}
+	}
 }
 
 func loop() {
@@ -98,12 +123,20 @@ func mouseProc(nCode int32, wParam uintptr, lParam uintptr) uintptr {
 			hookState.Press(p, time.Now())
 			hookMu.Unlock()
 		case wmLeftButtonUp:
+			now := time.Now()
 			hookMu.Lock()
-			trigger := hookState.Release(p, time.Now())
+			trigger := hookState.Release(p, now)
+			releases := releaseJobs
 			hookMu.Unlock()
 			if trigger {
 				select {
 				case hookJobs <- struct{}{}:
+				default:
+				}
+			}
+			if releases != nil {
+				select {
+				case releases <- MouseRelease{Point: p, At: now}:
 				default:
 				}
 			}

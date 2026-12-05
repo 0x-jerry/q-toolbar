@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/updater/native"
@@ -41,9 +42,10 @@ type App struct {
 	prompts   []model.Prompt
 	providers []model.Provider
 
-	selection     string
-	lastClipboard string
-	toolbarIndex  int
+	selection      string
+	lastClipboard  string
+	toolbarIndex   int
+	toolbarShownAt time.Time
 
 	chat *chatSession
 
@@ -123,6 +125,9 @@ func (a *App) ready() {
 
 	selection.Start(func(text string) {
 		mygo.RunOnMain(func() { a.onSelection(text) })
+	})
+	selection.OnRelease(func(ev selection.MouseRelease) {
+		mygo.RunOnMain(func() { a.onToolbarRelease(ev) })
 	})
 	mygo.Clipboard.OnChanged(func() {
 		mygo.RunOnMain(a.onClipboard)
