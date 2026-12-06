@@ -4,7 +4,7 @@ import (
   "github.com/egoist/mygo"
   "github.com/egoist/mygo/plugins/updater/native"
 
-  "github.com/0x-jerry/q-toolbar/internal/selection"
+  "github.com/0x-jerry/q-toolbar/internal/platform"
 )
 
 func (a *App) Run() error {
@@ -32,10 +32,10 @@ func (a *App) ready() {
   a.applyShortcut()
   a.applyAutostart()
 
-  selection.Start(func(text string) {
+  platform.Start(func(text string) {
     mygo.RunOnMain(func() { a.onSelection(text) })
   })
-  selection.OnRelease(func(ev selection.MouseRelease) {
+  platform.OnRelease(func(ev platform.MouseRelease) {
     mygo.RunOnMain(func() { a.toolbar.OnRelease(ev) })
   })
   mygo.Clipboard.OnChanged(func() {

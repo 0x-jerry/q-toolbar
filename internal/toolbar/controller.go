@@ -8,7 +8,7 @@ import (
 
   "github.com/0x-jerry/q-toolbar/internal/model"
   "github.com/0x-jerry/q-toolbar/internal/placement"
-  "github.com/0x-jerry/q-toolbar/internal/selection"
+  "github.com/0x-jerry/q-toolbar/internal/platform"
 )
 
 const (
@@ -78,7 +78,7 @@ func (c *Controller) Toggle() {
 // OnRelease hides the toolbar when a click lands anywhere else, so a panel
 // that never takes focus still goes away on the next click. The release
 // that summoned the toolbar is never a dismissal.
-func (c *Controller) OnRelease(ev selection.MouseRelease) {
+func (c *Controller) OnRelease(ev platform.MouseRelease) {
   if c.win == nil || !c.win.IsVisible() || !ev.At.After(c.shownAt) {
     return
   }

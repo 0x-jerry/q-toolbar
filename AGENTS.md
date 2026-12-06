@@ -83,7 +83,7 @@ internal/hub         main window: chats, prompts, settings
 internal/tray        tray icon and menu
 internal/ai          OpenAI-compatible streaming client
 internal/store       SQLite schema and repositories
-internal/selection   global mouse hook and UI Automation text reading
+internal/platform    the OS seam for selection, and windows/ its Win32 hook and UI Automation read
 internal/icons       embedded Carbon icon subset
 internal/config      settings
 internal/i18n        English and Chinese messages

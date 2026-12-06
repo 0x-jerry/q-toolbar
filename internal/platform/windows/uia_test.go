@@ -1,6 +1,6 @@
 //go:build windows
 
-package selection
+package windows
 
 import (
   "testing"

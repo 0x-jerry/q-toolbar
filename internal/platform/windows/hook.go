@@ -1,6 +1,9 @@
 //go:build windows
 
-package selection
+// Package windows is the Windows half of the platform seam: a low-level mouse
+// hook, and the focused element's selected text read through UI Automation.
+// It must not import internal/platform, which wires it.
+package windows
 
 import (
   "log"
@@ -42,15 +45,20 @@ type windowMessage struct {
   lPrivate uint32
 }
 
+type release struct {
+  x, y int
+  at   time.Time
+}
+
 var (
   hookOnce      sync.Once
   hookJobs      chan struct{}
   hookOnText    func(string)
-  hookState     ClickState
+  hookState     clickState
   hookMu        sync.Mutex
   hookCb        uintptr
-  hookOnRelease func(MouseRelease)
-  releaseJobs   chan MouseRelease
+  hookOnRelease func(x, y int, at time.Time)
+  releaseJobs   chan release
 )
 
 // Start installs a low-level mouse hook and reports selected text.
@@ -67,23 +75,23 @@ func Start(onSelect func(string)) {
 
 // OnRelease reports every left-button release, wherever it happens, so a
 // window shown at the cursor can tell a click on it from a click away.
-func OnRelease(fn func(MouseRelease)) {
+func OnRelease(fn func(x, y int, at time.Time)) {
   hookMu.Lock()
   defer hookMu.Unlock()
   hookOnRelease = fn
   if releaseJobs == nil {
-    releaseJobs = make(chan MouseRelease, 8)
+    releaseJobs = make(chan release, 8)
     go releaseWorker(releaseJobs)
   }
 }
 
-func releaseWorker(jobs <-chan MouseRelease) {
+func releaseWorker(jobs <-chan release) {
   for ev := range jobs {
     hookMu.Lock()
     fn := hookOnRelease
     hookMu.Unlock()
     if fn != nil {
-      fn(ev)
+      fn(ev.x, ev.y, ev.at)
     }
   }
 }
@@ -136,7 +144,7 @@ func mouseProc(nCode int32, wParam uintptr, lParam uintptr) uintptr {
       }
       if releases != nil {
         select {
-        case releases <- MouseRelease{Point: p, At: now}:
+        case releases <- release{x: p.X, y: p.Y, at: now}:
         default:
         }
       }
@@ -147,10 +155,10 @@ func mouseProc(nCode int32, wParam uintptr, lParam uintptr) uintptr {
   return r
 }
 
-func cursorPos() (Point, bool) {
+func cursorPos() (point, bool) {
   var p mousePoint
   r, _, _ := procPos.Call(uintptr(unsafe.Pointer(&p)))
-  return Point{int(p.X), int(p.Y)}, r != 0
+  return point{int(p.X), int(p.Y)}, r != 0
 }
 
 func worker() {
