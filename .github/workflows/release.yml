@@ -1,4 +1,4 @@
-name: Go release
+name: Release
 
 on:
   push:
@@ -7,10 +7,26 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
-    runs-on: windows-latest
+  check-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the version
+        run: test "$GITHUB_REF_NAME" = "v$(jq -r .version mygo.json)"
+
+  changelog:
+    needs: check-version
+    uses: 0x-jerry/workflows/.github/workflows/changelog.yml@main
     permissions:
-      contents: read
+      contents: write
+      id-token: write
+
+  build:
+    needs: changelog
+    if: ${{ !cancelled() && needs.changelog.result != 'failure' }}
+    permissions:
+      contents: write
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
 
@@ -19,15 +35,8 @@ jobs:
           go-version-file: go.mod
           cache-dependency-path: go.sum
 
-      - name: Test
-        run: go test ./...
-
-      - name: Build
-        run: go tool mygo build
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: quick-toolbar-windows
-          path: |
-            build/windows-amd64/Quick Toolbar.exe
-            build/windows-amd64/quick-toolbar-setup-*.exe
+      - name: Build and upload
+        env:
+          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: go tool mygo build -upload

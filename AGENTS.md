@@ -33,21 +33,35 @@ The packaged app also keeps `config.json` there.
 
 ## Updates
 
-Auto-updates go through MyGo's updater. To turn them on:
+Auto-updates go through MyGo's updater, configured under `updates` in
+`mygo.json`: the public key of `go tool mygo keygen` and the repository whose
+releases serve the manifests.
 
-1. `go tool mygo keygen` generates a key pair. Keep the secret key out of the repository.
-2. Add to `mygo.json`:
+`.github/workflows/release.yml` runs on a `v*` tag, or by hand. On a tag it
+publishes the release first, with notes from the shared
+`0x-jerry/workflows/.github/workflows/changelog.yml`, then builds and uploads
+the files into it. A manual run has no tag, so it only builds `mygo.json`'s
+version and `mygo build -upload` leaves a draft release to publish yourself.
 
-   ```json
-   "updates": {
-     "publicKey": "<contents of mygo-update.pub>",
-     "github": "0x-jerry/q-toolbar"
-   }
-   ```
+Both paths need the secret `MYGO_UPDATER_PRIVATE_KEY`, holding the contents of
+`mygo-update.key`; without it `-upload` fails rather than shipping unsigned.
+`mygo build` uploads to the release of `mygo.json`'s version whichever tag
+started the run, so the workflow's first job fails when the tag and the
+version disagree: tag `v2.1.0` must come with `"version": "2.1.0"`.
 
-3. Build with `MYGO_UPDATER_PRIVATE_KEY=<contents of mygo-update.key>` and upload the release with `go tool mygo build -upload`.
+The update window shows the version's section of `CHANGELOG.md`, carried in
+the manifest; the repository has none, so it shows no notes. A tag push's
+release body comes from `changelogithub` instead, which only the release page
+shows.
 
-Without that setup the tray's "Check for updates…" item reports that updates are not enabled.
+To build and upload by hand:
+
+```sh
+MYGO_UPDATER_PRIVATE_KEY=<contents of mygo-update.key> go tool mygo build -upload
+```
+
+Without the `updates` setup the tray's "Check for updates…" item reports that
+updates are not enabled.
 
 ## Project layout
 
