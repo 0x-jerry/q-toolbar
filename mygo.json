@@ -2,5 +2,9 @@
   "name": "Quick Toolbar",
   "identifier": "q-toolbar.0x-jerry.com",
   "version": "2.0.0",
-  "out": "build"
+  "out": "build",
+  "updates": {
+    "publicKey": "Oj0SKg8aAPudTFootILFpnF2x2OZYb/L3N/IVIu1pPc=",
+    "github": "0x-jerry/q-toolbar"
+  }
 }
