@@ -5,8 +5,6 @@ import (
   "github.com/egoist/mygo/ui"
 
   "github.com/0x-jerry/q-toolbar/internal/components"
-  "github.com/0x-jerry/q-toolbar/internal/icons"
-  "github.com/0x-jerry/q-toolbar/internal/model"
 )
 
 func (h *Controller) renderSettings(c *ui.Context) {
@@ -84,26 +82,8 @@ func (h *Controller) renderSettings(c *ui.Context) {
           TextColor(t.TextMuted).
           FontSize(11)
       })
-
-      ui.Divider(c)
-
-      ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-        ui.Text(c, h.deps.T("settings.providers")).FontSize(15).Bold().Grow(1)
-        if ui.PrimaryButton(c, h.deps.T("provider.add")).Clicked() {
-          h.openProviderDraft(0)
-        }
-      })
-
-      if len(h.deps.Library.Providers()) == 0 {
-        ui.Text(c, h.deps.T("provider.empty")).TextColor(t.TextMuted)
-      }
-      for _, provider := range h.deps.Library.Providers() {
-        h.renderProviderRow(c, provider)
-      }
     })
   })
-
-  h.renderProviderForm(c)
 }
 
 func (h *Controller) renderTheme(c *ui.Context) {
@@ -135,32 +115,4 @@ func (h *Controller) renderLanguage(c *ui.Context) {
     Labels:   labels,
     OnChange: func(string) { h.deps.ApplyLanguage() },
   }.Render(c)
-}
-
-func (h *Controller) renderProviderRow(c *ui.Context, provider model.Provider) {
-  t := c.Theme()
-
-  ui.Row(c).Padding(8, 10).Gap(10).AlignItems(ui.Center).Background(t.Surface).Radius(8).Children(func() {
-    ui.Column(c).Gap(2).Grow(1).Children(func() {
-      ui.Text(c, provider.Name).Bold().SingleLine()
-      ui.Text(c, provider.BaseURL+" · "+provider.Model).
-        FontSize(11).
-        TextColor(t.TextMuted).
-        SingleLine()
-    })
-    components.IconButton{
-      Icon:    icons.Get("edit"),
-      Label:   h.deps.T("common.edit"),
-      OnClick: func() { h.openProviderDraft(provider.ID) },
-    }.Render(c)
-    components.IconButton{
-      Icon:  icons.Get("trash-can"),
-      Label: h.deps.T("common.delete"),
-      OnClick: func() {
-        h.ask(h.deps.T("provider.deleteConfirm"), func() {
-          h.deleteProvider(provider.ID)
-        })
-      },
-    }.Render(c)
-  })
 }

@@ -14,8 +14,8 @@ func (c *Controller) renderNotice(ctx *ui.Context) {
     }
     ui.Text(ctx, message).FontSize(12).TextColor(t.Danger).Grow(1)
     if c.session.Missing() != "" {
-      if ui.Button(ctx, c.deps.T("error.openSettings")).Clicked() {
-        c.deps.ShowHub("settings")
+      if ui.Button(ctx, c.deps.T("error.openProviders")).Clicked() {
+        c.deps.ShowHub("providers")
       }
     }
   })

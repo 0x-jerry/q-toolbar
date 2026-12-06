@@ -5,6 +5,7 @@
   "nav": {
     "chats": "会话",
     "prompts": "提示词",
+    "providers": "服务商",
     "settings": "设置"
   },
   "common": {
@@ -61,8 +62,6 @@
   },
   "settings": {
     "general": "通用",
-    "providers": "服务商",
-    "prompts": "提示词",
     "theme": "主题",
     "themeSystem": "跟随系统",
     "themeLight": "浅色",
@@ -126,11 +125,11 @@
     "quit": "退出"
   },
   "error": {
-    "noProvider": "请先在设置中添加服务商",
+    "noProvider": "请先添加服务商",
     "noPrompt": "请先创建提示词",
     "providerMissing": "这个提示词没有配置服务商",
     "requestFailed": "请求失败",
-    "noKey": "请在设置中填写 API 密钥",
-    "openSettings": "打开设置"
+    "noKey": "请为这个服务商填写 API 密钥",
+    "openProviders": "打开服务商"
   }
 }

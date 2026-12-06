@@ -5,6 +5,7 @@
   "nav": {
     "chats": "Chats",
     "prompts": "Prompts",
+    "providers": "Providers",
     "settings": "Settings"
   },
   "common": {
@@ -61,8 +62,6 @@
   },
   "settings": {
     "general": "General",
-    "providers": "Providers",
-    "prompts": "Prompts",
     "theme": "Theme",
     "themeSystem": "System",
     "themeLight": "Light",
@@ -126,11 +125,11 @@
     "quit": "Quit"
   },
   "error": {
-    "noProvider": "Add a provider in Settings first",
+    "noProvider": "Add a provider first",
     "noPrompt": "Create a prompt first",
     "providerMissing": "This prompt has no provider",
     "requestFailed": "Request failed",
-    "noKey": "Add an API key in Settings",
-    "openSettings": "Open settings"
+    "noKey": "Add an API key for this provider",
+    "openProviders": "Open providers"
   }
 }

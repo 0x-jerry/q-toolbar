@@ -74,7 +74,7 @@ func (h *Controller) renderProviderSelect(c *ui.Context) {
       ui.Text(c, h.deps.T("provider.empty")).TextColor(c.Theme().TextMuted)
       if ui.Button(c, h.deps.T("provider.add")).Clicked() {
         d.open = false
-        h.tab = "settings"
+        h.tab = "providers"
         h.openProviderDraft(0)
       }
     })

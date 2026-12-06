@@ -94,6 +94,7 @@ func (h *Controller) Render(c *ui.Context) {
         ui.Sidebar(c, &h.tab, func() {
           ui.SidebarItem(c, "chats", icons.Get("chat"), h.deps.T("nav.chats"))
           ui.SidebarItem(c, "prompts", icons.Get("magic-wand"), h.deps.T("nav.prompts"))
+          ui.SidebarItem(c, "providers", icons.Get("link"), h.deps.T("nav.providers"))
           ui.SidebarItem(c, "settings", icons.Get("settings"), h.deps.T("nav.settings"))
         }).Grow(1)
       })
@@ -104,6 +105,8 @@ func (h *Controller) Render(c *ui.Context) {
         switch h.tab {
         case "prompts":
           h.renderPrompts(c)
+        case "providers":
+          h.renderProviders(c)
         case "settings":
           h.renderSettings(c)
         default:
