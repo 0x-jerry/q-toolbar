@@ -72,6 +72,7 @@
     "listenClipboard": "Show on clipboard change",
     "shortcut": "Global shortcut",
     "shortcutEnable": "Enable shortcut",
+    "shortcutPlaceholder": "Click to record",
     "autostart": "Start with Windows",
     "proxy": "Proxy",
     "proxyPlaceholder": "http://127.0.0.1:7890",

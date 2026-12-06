@@ -56,6 +56,8 @@ type Controller struct {
   providerDraft providerDraft
   promptDraft   promptDraft
   confirm       confirmState
+
+  shortcutRecording bool
 }
 
 func New(win *mygo.Window, deps Deps) *Controller {

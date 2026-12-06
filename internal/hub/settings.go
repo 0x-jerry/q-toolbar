@@ -42,11 +42,15 @@ func (h *Controller) renderSettings(c *ui.Context) {
             h.deps.SaveConfig()
             h.deps.ApplyShortcut()
           }
-          ui.TextInput(c, &cfg.GlobalShortcut).Grow(1)
-          if ui.Button(c, h.deps.T("common.save")).Clicked() {
-            h.deps.SaveConfig()
-            h.deps.ApplyShortcut()
-          }
+          components.ShortcutField{
+            Value:       &cfg.GlobalShortcut,
+            Recording:   &h.shortcutRecording,
+            Placeholder: h.deps.T("settings.shortcutPlaceholder"),
+            OnChange: func() {
+              h.deps.SaveConfig()
+              h.deps.ApplyShortcut()
+            },
+          }.Render(c)
         })
         if err := h.deps.ShortcutError(); err != "" {
           ui.Text(c, err).FontSize(11).TextColor(t.Danger)

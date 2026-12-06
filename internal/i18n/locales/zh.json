@@ -72,6 +72,7 @@
     "listenClipboard": "剪贴板变化时显示",
     "shortcut": "全局快捷键",
     "shortcutEnable": "启用快捷键",
+    "shortcutPlaceholder": "点击录制",
     "autostart": "开机启动",
     "proxy": "代理",
     "proxyPlaceholder": "http://127.0.0.1:7890",

@@ -22,6 +22,7 @@ func (a *App) applyTheme() {
 
 func (a *App) applyShortcut() {
   mygo.GlobalShortcut.UnregisterAll()
+  a.shortcutErr = ""
   if !a.cfg.EnableGlobalShortcut || strings.TrimSpace(a.cfg.GlobalShortcut) == "" {
     return
   }
@@ -33,7 +34,6 @@ func (a *App) applyShortcut() {
     log.Printf("register shortcut %q: %v", a.cfg.GlobalShortcut, err)
     return
   }
-  a.shortcutErr = ""
 }
 
 func (a *App) applyAutostart() {
