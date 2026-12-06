@@ -43,6 +43,12 @@ publishes the release first, with notes from the shared
 the files into it. A manual run has no tag, so it only builds `mygo.json`'s
 version and `mygo build -upload` leaves a draft release to publish yourself.
 
+`node tools/bump-version.cjs patch` bumps `mygo.json`, commits it as
+`chore: release vX.Y.Z` and tags that commit; `minor`, `major` and an explicit
+version work too, and `--push` pushes the branch and tag, which starts the
+release. Without `--push` it prints the push. The version `mygo.json` already
+has is only tagged, for the first release.
+
 Both paths need the secret `MYGO_UPDATER_PRIVATE_KEY`, holding the contents of
 `mygo-update.key`; without it `-upload` fails rather than shipping unsigned.
 `mygo build` uploads to the release of `mygo.json`'s version whichever tag
