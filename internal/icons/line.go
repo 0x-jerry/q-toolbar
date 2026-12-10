@@ -21,6 +21,8 @@ var lineBodies = map[string]string{
   "pin-filled":      `<path fill="currentColor" d="M9 2.5h6v6l3 5H6l3-5z"/><path d="M12 13.5v8"/>`,
   "open-panel-left": `<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9.5 4v16"/>`,
   "close":           `<path d="M6 6l12 12M18 6 6 18"/>`,
+  "view":            `<path d="M2.5 12s3.6-5.5 9.5-5.5 9.5 5.5 9.5 5.5-3.6 5.5-9.5 5.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/>`,
+  "view-off":        `<path d="M2.5 12s3.6-5.5 9.5-5.5 9.5 5.5 9.5 5.5-3.6 5.5-9.5 5.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/><path d="M4 4l16 16"/>`,
 }
 
 var (

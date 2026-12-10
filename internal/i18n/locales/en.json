@@ -87,6 +87,8 @@
     "name": "Name",
     "baseUrl": "Base URL",
     "apiKey": "API key",
+    "showKey": "Show key",
+    "hideKey": "Hide key",
     "model": "Model",
     "thinking": "Thinking level",
     "test": "Test",

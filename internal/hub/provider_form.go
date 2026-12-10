@@ -8,6 +8,7 @@ import (
   "github.com/egoist/mygo/ui"
 
   "github.com/0x-jerry/q-toolbar/internal/components"
+  "github.com/0x-jerry/q-toolbar/internal/icons"
   "github.com/0x-jerry/q-toolbar/internal/model"
 )
 
@@ -20,6 +21,7 @@ type providerDraft struct {
   model    string
   thinking string
   models   []string
+  showKey  bool
   err      string
   loading  bool
 }
@@ -136,7 +138,24 @@ func (h *Controller) renderProviderForm(c *ui.Context) {
           ui.TextInput(c, &d.baseURL).Placeholder("https://api.openai.com/v1")
         })
         ui.Field(c, h.deps.T("provider.apiKey"), func() {
-          ui.TextInput(c, &d.apiKey).Password()
+          ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+            input := ui.TextInput(c, &d.apiKey).Grow(1)
+            if !d.showKey {
+              input.Password()
+            }
+            icon, label, tint := icons.Line("view"), h.deps.T("provider.showKey"), &t.TextMuted
+            if d.showKey {
+              icon, label, tint = icons.Line("view-off"), h.deps.T("provider.hideKey"), nil
+            }
+            components.IconButton{
+              Icon:  icon,
+              Label: label,
+              Tint:  tint,
+              OnClick: func() {
+                d.showKey = !d.showKey
+              },
+            }.Render(c)
+          })
         })
         ui.Field(c, h.deps.T("provider.model"), func() {
           ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {

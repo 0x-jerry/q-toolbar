@@ -87,6 +87,8 @@
     "name": "名称",
     "baseUrl": "接口地址",
     "apiKey": "API 密钥",
+    "showKey": "显示密钥",
+    "hideKey": "隐藏密钥",
     "model": "模型",
     "thinking": "思考等级",
     "test": "测试",
