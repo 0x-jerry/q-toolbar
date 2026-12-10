@@ -55,11 +55,10 @@ func (a *App) createWindows() {
     }),
   })
   a.toolbar = toolbar.New(a.toolbarWin, toolbar.Deps{
-    Prompts:        a.library.Prompts,
-    OpenChat:       a.openChat,
-    ShowHub:        func(tab string) { a.showHub(tab) },
-    ClearSelection: func() { a.selection = "" },
-    T:              a.tr,
+    Prompts:  a.library.Prompts,
+    OpenChat: a.openChat,
+    ShowHub:  func(tab string) { a.showHub(tab) },
+    T:        a.tr,
   })
   a.toolbarWin.OnBlur(a.toolbar.Hide)
 

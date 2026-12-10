@@ -12,12 +12,14 @@ import (
 
 // captureRequest is one attempt to read the selection. A mouse gesture knows
 // where it happened; a selection-changed event or a focus change does not, so
-// the readers that need a point are skipped for it.
+// the readers that need a point are skipped for it. reply answers an explicit
+// request instead of emitting the text as a trigger.
 type captureRequest struct {
   point    point
   hasPoint bool
   reason   string
   at       time.Time
+  reply    func(string)
 }
 
 const (
@@ -48,9 +50,30 @@ const (
 // What asked for the read. The log prints it, and only a gesture retries: it
 // is the one trigger where a lazily enabled provider has just been woken up.
 const (
-  reasonGesture = "gesture"
-  reasonEvent   = "event"
+  reasonGesture  = "gesture"
+  reasonEvent    = "event"
+  reasonShortcut = "shortcut"
 )
+
+// explicit reports a request the user asked for with the shortcut, which the
+// guards that keep the automatic triggers quiet must not drop.
+func (r captureRequest) explicit() bool { return r.reason == reasonShortcut }
+
+// admit applies the suppression the automatic triggers need. An explicit
+// request skips it: the user pressed the shortcut and expects an answer.
+func admit(req captureRequest, now time.Time) bool {
+  return req.explicit() || !suppressed(now)
+}
+
+// ReadSelection reads the selection now, for the global shortcut, which
+// arrives with no gesture behind it. The read runs on the worker, which owns
+// the automation object; onText is not called when nothing is selected.
+func ReadSelection(onText func(string)) {
+  if onText == nil {
+    return
+  }
+  requestCapture(captureRequest{reason: reasonShortcut, at: time.Now(), reply: onText})
+}
 
 // suppressUntil is a deadline in Unix nanoseconds, written from UIA callback
 // threads and read by the worker.

@@ -27,11 +27,10 @@ const (
 )
 
 type Deps struct {
-  Prompts        func() []model.Prompt
-  OpenChat       func(promptID int64)
-  ShowHub        func(tab string)
-  ClearSelection func()
-  T              func(key string, args ...any) string
+  Prompts  func() []model.Prompt
+  OpenChat func(promptID int64)
+  ShowHub  func(tab string)
+  T        func(key string, args ...any) string
 }
 
 type Controller struct {
@@ -64,15 +63,8 @@ func (c *Controller) Hide() {
   }
 }
 
-func (c *Controller) Toggle() {
-  if c.win.IsVisible() {
-    c.Hide()
-    return
-  }
-  if c.deps.ClearSelection != nil {
-    c.deps.ClearSelection()
-  }
-  c.Show()
+func (c *Controller) Visible() bool {
+  return c.win != nil && c.win.IsVisible()
 }
 
 // OnRelease hides the toolbar when a click lands anywhere else, so a panel

@@ -31,7 +31,7 @@ func (a *App) applyShortcut() {
     return
   }
   err := mygo.GlobalShortcut.Register(a.cfg.GlobalShortcut, func() {
-    mygo.RunOnMain(a.toolbar.Toggle)
+    mygo.RunOnMain(a.toggleToolbar)
   })
   if err != nil {
     a.shortcutErr = err.Error()

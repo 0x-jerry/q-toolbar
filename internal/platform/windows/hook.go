@@ -213,7 +213,7 @@ func worker() {
   initAutomation()
 
   for req := range hookJobs {
-    if suppressed(time.Now()) {
+    if !admit(req, time.Now()) {
       logVerbosef("selection: skipped, suppressed (%s)", req.reason)
       continue
     }
@@ -243,7 +243,7 @@ func worker() {
       logVerbosef("selection: skipped, empty text (%s)", req.reason)
       continue
     }
-    if !captureGate.Allow(text, time.Now()) {
+    if !req.explicit() && !captureGate.Allow(text, time.Now()) {
       logVerbosef("selection: skipped, repeat (%s)", req.reason)
       continue
     }
@@ -251,6 +251,10 @@ func worker() {
     suppressFor(emitWindow)
     logVerbosef("selection: read in %s (%s)", time.Since(req.at).Round(time.Millisecond), req.reason)
     logSelectionResult(tier, req.reason, text)
+    if req.reply != nil {
+      req.reply(text)
+      continue
+    }
     if hookOnText != nil {
       hookOnText(text)
     }
