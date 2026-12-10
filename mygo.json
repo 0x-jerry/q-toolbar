@@ -1,7 +1,7 @@
 {
   "name": "Quick Toolbar",
   "identifier": "q-toolbar.0x-jerry.com",
-  "version": "1.9.2",
+  "version": "1.9.3",
   "out": "build",
   "updates": {
     "publicKey": "Oj0SKg8aAPudTFootILFpnF2x2OZYb/L3N/IVIu1pPc=",
