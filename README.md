@@ -18,6 +18,31 @@ Built with Go and [MyGo](https://mygo.run) native UI — no webview, no Electron
 
 From the main window, `Ctrl+T` shows the toolbar without leaving the app.
 
+## Reading a selection
+
+A selection can be made with the mouse or the keyboard, in a control that
+reports its text or in one that does not. `internal/platform/windows` reads it
+in tiers, first non-empty answer wins, and the log names the tier that
+answered:
+
+| Tier | What it reads |
+| --- | --- |
+| `uia-focus` | UI Automation TextPattern on the focused element |
+| `uia-ancestor` | the focused element's ancestors, for text that lives in a parent document |
+| `uia-point` | the window under the release point (`ElementFromHandle`), then its ancestors |
+| `win32-edit` | a classic edit control: `WM_GETTEXT` and `EM_GETSEL` |
+| `msaa` | the legacy IAccessible selection |
+
+Triggers are the mouse hook (drag, double click) and UIA's
+text-selection-changed event, which is what catches keyboard selections. Each
+has its own switch in Settings, under "Show on text selection": with the
+mouse one off, a drag still raises a selection-changed event, so the event
+trigger ignores selections that follow a click.
+
+Out of reach: windows of elevated processes when Quick Toolbar is not elevated,
+apps with no accessibility tree at all (canvas, DirectX, some games), and apps
+that only answer Ctrl+C. Set `QTOOLBAR_DEBUG=1` to trace every step of a read.
+
 ## Requirements
 
 - Windows 10 or 11

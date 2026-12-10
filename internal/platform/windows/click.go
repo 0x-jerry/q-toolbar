@@ -11,6 +11,7 @@ type point struct{ X, Y int }
 
 type clickState struct {
   down      point
+  up        point
   downAt    time.Time
   lastClick time.Time
   lastPoint point
@@ -32,8 +33,11 @@ func (s *clickState) Press(p point, now time.Time) {
 }
 
 // Release reports whether the gesture was a text selection: a drag, or the
-// second click of a double click.
+// second click of a double click. The release point is kept either way, so
+// the read can hit-test where the selection was made.
 func (s *clickState) Release(p point, now time.Time) bool {
+  s.up = p
+
   if distance(s.down, p) >= dragThreshold {
     s.lastClick = time.Time{}
     return true
@@ -47,3 +51,6 @@ func (s *clickState) Release(p point, now time.Time) bool {
   s.lastPoint = p
   return doubleClick
 }
+
+// Gesture returns the points of the last press and release.
+func (s *clickState) Gesture() (down, up point) { return s.down, s.up }

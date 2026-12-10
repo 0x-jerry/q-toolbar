@@ -8,7 +8,8 @@ import (
 
 func TestLoadDefaults(t *testing.T) {
   c := Load(filepath.Join(t.TempDir(), "missing.json"))
-  if c.Theme != "system" || !c.EnableAutoTrigger || !c.EnableGlobalShortcut {
+  if c.Theme != "system" || !c.EnableAutoTrigger || !c.EnableGesture ||
+    !c.EnableGlobalShortcut || !c.EnableSelectionEvents {
     t.Fatalf("unexpected defaults: %+v", c)
   }
 }

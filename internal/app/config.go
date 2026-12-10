@@ -8,12 +8,16 @@ import (
 
   "github.com/0x-jerry/q-toolbar/internal/ai"
   "github.com/0x-jerry/q-toolbar/internal/config"
+  "github.com/0x-jerry/q-toolbar/internal/platform"
 )
 
 func (a *App) saveConfig() {
   if err := config.Save(a.cfgPath, a.cfg); err != nil {
     log.Printf("save config: %v", err)
   }
+  // Every settings write is a chance the triggers changed.
+  platform.SetGesture(a.cfg.EnableGesture)
+  platform.SetSelectionEvents(a.cfg.EnableSelectionEvents)
 }
 
 func (a *App) applyTheme() {

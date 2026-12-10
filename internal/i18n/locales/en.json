@@ -69,6 +69,8 @@
     "language": "Language",
     "languageSystem": "System",
     "autoTrigger": "Show on text selection",
+    "gestureTrigger": "Detect mouse drags and double clicks",
+    "selectionEvents": "Also detect selections made with the keyboard",
     "listenClipboard": "Show on clipboard change",
     "shortcut": "Global shortcut",
     "shortcutEnable": "Enable shortcut",

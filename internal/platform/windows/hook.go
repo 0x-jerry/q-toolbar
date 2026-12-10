@@ -1,15 +1,16 @@
 //go:build windows
 
 // Package windows is the Windows half of the platform seam: a low-level mouse
-// hook, and the focused element's selected text read through UI Automation.
-// It must not import internal/platform, which wires it.
+// hook and a UI Automation event handler that notice selections, and the
+// readers that turn one into text. It must not import internal/platform,
+// which wires it.
 package windows
 
 import (
   "log"
   "runtime"
-  "strings"
   "sync"
+  "sync/atomic"
   "syscall"
   "time"
   "unsafe"
@@ -24,7 +25,6 @@ const (
 )
 
 var (
-  user32   = windows.NewLazySystemDLL("user32.dll")
   procHook = user32.NewProc("SetWindowsHookExW")
   procNext = user32.NewProc("CallNextHookEx")
   procGet  = user32.NewProc("GetMessageW")
@@ -52,25 +52,61 @@ type release struct {
 
 var (
   hookOnce      sync.Once
-  hookJobs      chan struct{}
+  hookJobs      chan captureRequest
   hookOnText    func(string)
   hookState     clickState
   hookMu        sync.Mutex
   hookCb        uintptr
   hookOnRelease func(x, y int, at time.Time)
   releaseJobs   chan release
+  captureGate   gate
+
+  // gesturesOff is the settings switch for the mouse trigger. The zero value
+  // leaves gestures on, so nothing has to arm it before the first click.
+  gesturesOff atomic.Bool
+  // lastMouseAt is when a left button was last pressed or released, in Unix
+  // nanoseconds. The event pump reads it to tell a drag from a keyboard
+  // selection, which raises the same UIA event.
+  lastMouseAt atomic.Int64
 )
 
-// Start installs a low-level mouse hook and reports selected text.
-// The hook callback only classifies the gesture; UI Automation runs on
-// another goroutine so a slow app can never stall the mouse.
+// SetGesture turns the mouse trigger on or off. The hook stays installed
+// either way: the toolbar still needs the releases to dismiss itself.
+func SetGesture(on bool) { gesturesOff.Store(!on) }
+
+// Start installs a low-level mouse hook and a UI Automation selection-changed
+// handler, and reports selected text. The hook callback only classifies the
+// gesture; every read runs on another goroutine so a slow app can never stall
+// the mouse or a UIA callback.
 func Start(onSelect func(string)) {
   hookOnce.Do(func() {
     hookOnText = onSelect
-    hookJobs = make(chan struct{}, 1)
+    hookJobs = make(chan captureRequest, 4)
     go worker()
+    go eventPump()
     go loop()
   })
+}
+
+// requestCapture queues a read, replacing one already queued: only the newest
+// gesture matters.
+func requestCapture(req captureRequest) {
+  jobs := hookJobs
+  if jobs == nil {
+    return
+  }
+  select {
+  case jobs <- req:
+  default:
+    select {
+    case <-jobs:
+    default:
+    }
+    select {
+    case jobs <- req:
+    default:
+    }
+  }
 }
 
 // OnRelease reports every left-button release, wherever it happens, so a
@@ -127,20 +163,25 @@ func mouseProc(nCode int32, wParam uintptr, lParam uintptr) uintptr {
   if p, ok := cursorPos(); ok {
     switch wParam {
     case wmLeftButtonDown:
+      now := time.Now()
+      lastMouseAt.Store(now.UnixNano())
       hookMu.Lock()
-      hookState.Press(p, time.Now())
+      hookState.Press(p, now)
       hookMu.Unlock()
     case wmLeftButtonUp:
       now := time.Now()
+      lastMouseAt.Store(now.UnixNano())
       hookMu.Lock()
       trigger := hookState.Release(p, now)
       releases := releaseJobs
       hookMu.Unlock()
-      if trigger {
-        select {
-        case hookJobs <- struct{}{}:
-        default:
-        }
+      if trigger && !gesturesOff.Load() {
+        requestCapture(captureRequest{
+          point:    p,
+          hasPoint: true,
+          reason:   reasonGesture,
+          at:       now,
+        })
       }
       if releases != nil {
         select {
@@ -171,30 +212,48 @@ func worker() {
   }
   initAutomation()
 
-  for range hookJobs {
-    log.Printf("selection: gesture triggered")
-    if ownWindowFocused() {
-      log.Printf("selection: skipped, own window focused")
+  for req := range hookJobs {
+    if suppressed(time.Now()) {
+      logVerbosef("selection: skipped, suppressed (%s)", req.reason)
       continue
     }
-    text, err := readSelection()
-    if err == errNoTextPattern {
+    if ownWindowFocused() {
+      logVerbosef("selection: skipped, own window focused (%s)", req.reason)
+      continue
+    }
+
+    text, tier, err := readSelectionAt(req)
+    if err != nil && req.reason == reasonGesture {
       // A lazily enabled provider builds its tree asynchronously; the
       // click that woke it up usually finds nothing yet.
       time.Sleep(150 * time.Millisecond)
-      text, err = readSelection()
+      text, tier, err = readSelectionAt(req)
     }
     if err != nil {
-      log.Printf("selection: %v", err)
+      // "Nothing selected" is the ordinary outcome of a click or a caret move;
+      // anything else is a reader that should have worked and did not.
+      if err == errNoTextPattern || err == errNoSelection {
+        logVerbosef("selection: nothing selected (%s)", req.reason)
+      } else {
+        log.Printf("selection: %v (%s)", err, req.reason)
+      }
       continue
     }
-    text = strings.TrimSpace(text)
-    if text == "" || hookOnText == nil {
-      log.Printf("selection: skipped, empty text")
+    if text == "" {
+      logVerbosef("selection: skipped, empty text (%s)", req.reason)
       continue
     }
-    logVerbosef("selection: emitting %q", text)
-    hookOnText(text)
+    if !captureGate.Allow(text, time.Now()) {
+      logVerbosef("selection: skipped, repeat (%s)", req.reason)
+      continue
+    }
+
+    suppressFor(emitWindow)
+    logVerbosef("selection: read in %s (%s)", time.Since(req.at).Round(time.Millisecond), req.reason)
+    logSelectionResult(tier, req.reason, text)
+    if hookOnText != nil {
+      hookOnText(text)
+    }
   }
 }
 

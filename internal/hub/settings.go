@@ -27,6 +27,22 @@ func (h *Controller) renderSettings(c *ui.Context) {
         },
       }.Render(c)
       components.SwitchRow{
+        Label: h.deps.T("settings.gestureTrigger"),
+        Value: &cfg.EnableGesture,
+        OnChange: func() {
+          h.deps.SaveConfig()
+          h.deps.UpdateTray()
+        },
+      }.Render(c)
+      components.SwitchRow{
+        Label: h.deps.T("settings.selectionEvents"),
+        Value: &cfg.EnableSelectionEvents,
+        OnChange: func() {
+          h.deps.SaveConfig()
+          h.deps.UpdateTray()
+        },
+      }.Render(c)
+      components.SwitchRow{
         Label: h.deps.T("settings.listenClipboard"),
         Value: &cfg.EnableListenClipboard,
         OnChange: func() {

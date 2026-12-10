@@ -5,6 +5,8 @@ type Config struct {
   Language              string `json:"language"`
   Proxy                 string `json:"proxy"`
   EnableAutoTrigger     bool   `json:"enableAutoTrigger"`
+  EnableGesture         bool   `json:"enableGesture"`
+  EnableSelectionEvents bool   `json:"enableSelectionEvents"`
   EnableListenClipboard bool   `json:"enableListenClipboard"`
   EnableGlobalShortcut  bool   `json:"enableGlobalShortcut"`
   GlobalShortcut        string `json:"globalShortcut"`
@@ -14,10 +16,12 @@ type Config struct {
 
 func Default() Config {
   return Config{
-    Theme:                "system",
-    Language:             "",
-    EnableAutoTrigger:    true,
-    EnableGlobalShortcut: true,
-    GlobalShortcut:       "Alt+Shift+Space",
+    Theme:                 "system",
+    Language:              "",
+    EnableAutoTrigger:     true,
+    EnableGesture:         true,
+    EnableSelectionEvents: true,
+    EnableGlobalShortcut:  true,
+    GlobalShortcut:        "Alt+Shift+Space",
   }
 }

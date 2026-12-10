@@ -69,6 +69,8 @@
     "language": "语言",
     "languageSystem": "跟随系统",
     "autoTrigger": "选中文本时显示",
+    "gestureTrigger": "检测鼠标拖选和双击",
+    "selectionEvents": "同时检测键盘选中",
     "listenClipboard": "剪贴板变化时显示",
     "shortcut": "全局快捷键",
     "shortcutEnable": "启用快捷键",

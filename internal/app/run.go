@@ -35,6 +35,8 @@ func (a *App) ready() {
   platform.Start(func(text string) {
     mygo.RunOnMain(func() { a.onSelection(text) })
   })
+  platform.SetGesture(a.cfg.EnableGesture)
+  platform.SetSelectionEvents(a.cfg.EnableSelectionEvents)
   platform.OnRelease(func(ev platform.MouseRelease) {
     mygo.RunOnMain(func() { a.toolbar.OnRelease(ev) })
   })
