@@ -26,7 +26,7 @@ func (c *Controller) renderRow(ctx *ui.Context, index int) {
   row.Children(func() {
     if m.Role == model.RoleUser {
       ui.Row(ctx).Justify(ui.End).Children(func() {
-        ui.Text(ctx, m.Content).
+        markdown.View(ctx, m.Content, &c.md).
           Padding(8, 10).
           Background(t.Surface).
           Radius(10).
